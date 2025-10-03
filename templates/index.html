@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Text to Query Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    function toggleDbFields() {
+      const dbType = document.getElementById('db_type').value;
+
+      // Hide all connection fields initially
+      const fieldsToHide = [
+        'label_host', 'db_host',
+        'label_user', 'db_user',
+        'label_password', 'db_password',
+        'label_dbname_sql', 'db_name_sql',
+        'label_dbname_mongo', 'mongo_db',
+        'label_mongo_collection', 'mongo_collection',
+        'label_mongo_document', 'mongo_document',
+        'label_mongo_delete_filter', 'mongo_delete_filter'
+      ];
+      fieldsToHide.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+
+      if (dbType === 'mysql' || dbType === 'postgresql') {
+        ['label_host', 'db_host', 'label_user', 'db_user', 'label_password', 'db_password',
+         'label_dbname_sql', 'db_name_sql'].forEach(id => {
+          document.getElementById(id).style.display = 'block';
+        });
+      } else if (dbType === 'mongodb') {
+        ['label_host', 'db_host', 'label_user', 'db_user', 'label_password', 'db_password',
+         'label_dbname_mongo', 'mongo_db', 'label_mongo_collection', 'mongo_collection',
+         'label_mongo_document', 'mongo_document', 'label_mongo_delete_filter', 'mongo_delete_filter'].forEach(id => {
+          document.getElementById(id).style.display = 'block';
+        });
+      }
+    }
+  </script>
+</head>
+<body onload="toggleDbFields()">
+  <h1>🚀 Text to Query Generator</h1>
+  <div class="card">
+    <form method="POST">
+      <label for="query">🔍 Your Question:</label>
+      <input
+        type="text"
+        id="query"
+        name="query"
+        placeholder="e.g., Show all employees in Sales"
+        value="{{ query }}"
+        required
+      />
+
+      <label for="db_type">💾 Database Type:</label>
+      <select name="db_type" id="db_type" onchange="toggleDbFields()">
+        <option value="mysql" {% if db_type == 'mysql' %}selected{% endif %}>MySQL</option>
+        <option value="postgresql" {% if db_type == 'postgresql' %}selected{% endif %}>PostgreSQL</option>
+        <option value="mongodb" {% if db_type == 'mongodb' %}selected{% endif %}>MongoDB</option>
+      </select>
+
+      <div id="conn_fields">
+        <label id="label_host" for="db_host">Host:</label>
+        <input
+          type="text"
+          id="db_host"
+          name="db_host"
+          placeholder="e.g., localhost"
+          value="{{ db_details.get('host','') }}"
+        />
+
+        <label id="label_user" for="db_user">User:</label>
+        <input
+          type="text"
+          id="db_user"
+          name="db_user"
+          placeholder="Database user"
+          value="{{ db_details.get('user','') }}"
+        />
+
+        <label id="label_password" for="db_password">Password:</label>
+        <input
+          type="password"
+          id="db_password"
+          name="db_password"
+          placeholder="Database password"
+          value="{{ db_details.get('password','') }}"
+        />
+
+        <!-- SQL Database Name -->
+        <label id="label_dbname_sql" for="db_name_sql">Database Name:</label>
+        <input
+          type="text"
+          id="db_name_sql"
+          name="db_name"
+          placeholder="e.g., mydatabase"
+          value="{{ db_details.get('database','') }}"
+        />
+
+        <!-- MongoDB Database Name -->
+        <label id="label_dbname_mongo" for="mongo_db">MongoDB Database Name:</label>
+        <input
+          type="text"
+          id="mongo_db"
+          name="mongo_db"
+          placeholder="e.g., mymongodb"
+          value="{{ mongo_db }}"
+        />
+
+        <!-- MongoDB Collection Name -->
+        <label id="label_mongo_collection" for="mongo_collection">MongoDB Collection Name:</label>
+        <input
+          type="text"
+          id="mongo_collection"
+          name="mongo_collection"
+          placeholder="e.g., mycollection"
+          value="{{ mongo_collection }}"
+        />
+
+        <!-- Insert Document JSON -->
+        <label id="label_mongo_document" for="mongo_document">Document to Insert (JSON):</label>
+        <textarea
+          id="mongo_document"
+          name="mongo_document"
+          rows="4"
+          placeholder='e.g., {"field": "value"}'
+        >{{ mongo_document }}</textarea>
+
+        <!-- Delete Filter JSON -->
+        <label id="label_mongo_delete_filter" for="mongo_delete_filter">Delete Filter (JSON):</label>
+        <textarea
+          id="mongo_delete_filter"
+          name="mongo_delete_filter"
+          rows="4"
+          placeholder='e.g., {"field": "value"}'
+        >{{ mongo_delete_filter }}</textarea>
+      </div>
+
+      <button type="submit">✨ Generate & Run Query</button>
+    </form>
+  </div>
+
+  {% if sql_query %}
+  <div class="section">
+    <h3>✅ Generated Query</h3>
+    <pre>{{ sql_query }}</pre>
+  </div>
+  {% endif %}
+
+  {% if result %}
+  <div class="section">
+    <h3>📊 Result</h3>
+    <table>
+      <thead>
+        <tr>
+          {% if result and result[0] %}
+          {% for col_name in result[0] %}
+          <th>{{ col_name }}</th>
+          {% endfor %}
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in result %}
+        <tr>
+          {% for cell in row %}
+          <td>{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if error %}
+  <div class="error">❌ {{ error }}</div>
+  {% endif %}
+</body>
+</html>
